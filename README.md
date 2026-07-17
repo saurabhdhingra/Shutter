@@ -43,13 +43,15 @@ Shutter/
 │   ├── DesignTokens.swift      # Colors, geometry, typography from the design spec
 │   └── Extensions.swift        # AVCaptureDevice helpers (slo-mo format, focus)
 ├── docs/
-│   └── ARCHITECTURE.md         # Deep technical documentation
+│   ├── ARCHITECTURE.md         # Deep technical documentation
+│   └── CAPTURE_MODES.md        # Implementation deep dive: Portrait, Pano, Slo-Mo, Time-Lapse
 └── design_handoff_camera_app/  # HTML design prototype + spec (reference only)
 ```
 
 ## Documentation
 
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) covers the capture session lifecycle, device selection, the display-zoom mapping, and how each mode's pipeline works (Live Photo pairing, slo-mo/time-lapse retiming, portrait matte compositing, panorama registration and blending), plus known trade-offs.
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — the capture session lifecycle, device selection, the display-zoom mapping, how each mode's pipeline fits together, threading, and known trade-offs.
+- [`docs/CAPTURE_MODES.md`](docs/CAPTURE_MODES.md) — an implementation deep dive into the four non-trivial modes: Slo-Mo (HFR formats and retiming), Time-Lapse (adaptive compression and frame decimation), Portrait (depth delivery and matte compositing), and Panorama (motion tracking, Vision registration, feathered stitching).
 
 ## Design
 

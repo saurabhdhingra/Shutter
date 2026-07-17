@@ -2,6 +2,8 @@
 
 This document explains how the app is put together and, in detail, how each capture
 pipeline works. The intended reader is a developer touching the code for the first time.
+For a step-by-step implementation walkthrough of Portrait, Panorama, Time-Lapse, and
+Slo-Mo, see [`CAPTURE_MODES.md`](CAPTURE_MODES.md).
 
 ## High-Level Architecture
 
