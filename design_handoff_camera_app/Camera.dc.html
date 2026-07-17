@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0b; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  @keyframes camFlash { 0% { opacity: 0; } 12% { opacity: 0.9; } 100% { opacity: 0; } }
+  @keyframes recPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+</style>
+</helmet>
+<div ref="{{ rootRef }}" style="position: relative; width: 100%; height: 100%; min-height: 852px; background: #000; overflow: hidden; display: flex; flex-direction: column; user-select: none;">
+
+  <!-- Viewfinder -->
+  <div style="position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, #1b1b1f 0%, #050506 100%); overflow: hidden;">
+    <video ref="{{ videoRef }}" autoplay="{{ true }}" playsinline="{{ true }}" muted="{{ true }}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.28s ease; transform: {{ videoTransform }};"></video>
+    <canvas ref="{{ canvasRef }}" style="display: none;"></canvas>
+
+    <!-- Night mode warm wash -->
+    <div style="position: absolute; inset: 0; pointer-events: none; background: rgba(255,180,90,0.10); transition: opacity 0.3s ease; opacity: {{ nightWash }};"></div>
+
+    <!-- Aspect letterbox bars -->
+    <div style="position: absolute; left: 0; right: 0; top: 0; background: #000; transition: height 0.25s ease; height: {{ barH }};"></div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; background: #000; transition: height 0.25s ease; height: {{ barH }};"></div>
+
+    <!-- Capture flash -->
+    <div ref="{{ flashRef }}" style="position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none;"></div>
+  </div>
+
+  <!-- Camera error fallback -->
+  <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; top: 46%; left: 0; right: 0; text-align: center; color: rgba(255,255,255,0.6); font-size: 15px; letter-spacing: 0.2px; padding: 0 40px; line-height: 1.5;">
+      Allow camera access to see the live viewfinder.
+    </div>
+  </sc-if>
+
+  <!-- Status bar -->
+  <div style="position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 0; color: #fff;">
+    <span style="font-size: 15px; font-weight: 600; letter-spacing: 0.3px;">{{ clock }}</span>
+    <div style="display: flex; gap: 6px; align-items: center; opacity: 0.95;">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.5px;">5G</span>
+      <div style="width: 26px; height: 12px; border: 1.4px solid rgba(255,255,255,0.9); border-radius: 3px; position: relative; padding: 1.5px;"><div style="height: 100%; width: 70%; background: #fff; border-radius: 1px;"></div></div>
+    </div>
+  </div>
+
+  <!-- Top controls: glass pill -->
+  <div style="position: relative; z-index: 5; display: flex; justify-content: center; margin-top: 12px;">
+    <div style="display: flex; align-items: center; gap: 4px; padding: 7px 10px; border-radius: 22px; background: rgba(20,20,22,0.42); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 0.5px solid rgba(255,255,255,0.12);">
+
+      <button onClick="{{ onFlash }}" style="cursor: pointer; background: none; border: none; width: 44px; height: 36px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 2px; color: {{ flashColor }};">
+        <svg width="16" height="18" viewBox="0 0 16 18" fill="currentColor"><polygon points="9,0 1,10 7,10 6,18 15,7 9,7"></polygon></svg>
+      </button>
+
+      <button onClick="{{ onLive }}" style="cursor: pointer; background: none; border: none; width: 40px; height: 36px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: {{ liveColor }};">
+        <svg width="19" height="19" viewBox="0 0 19 19" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="9.5" cy="9.5" r="3.2" fill="currentColor" stroke="none"></circle><circle cx="9.5" cy="9.5" r="6.4" stroke-dasharray="2.2 2.4"></circle></svg>
+      </button>
+
+      <button onClick="{{ onNight }}" style="cursor: pointer; background: none; border: none; width: 40px; height: 36px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: {{ nightColor }};">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M15.5 11.2A7 7 0 0 1 6.8 2.5 7 7 0 1 0 15.5 11.2Z"></path></svg>
+      </button>
+
+      <button onClick="{{ onExposure }}" style="cursor: pointer; background: none; border: none; width: 40px; height: 36px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: {{ exposureColor }};">
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M9 0.5 11.1 6.9 17.5 6.9 12.3 10.8 14.3 17.2 9 13.3 3.7 17.2 5.7 10.8 0.5 6.9 6.9 6.9Z" transform="scale(0.72) translate(3.5,3.5)"></path><circle cx="9" cy="9" r="2.4" fill="#000"></circle></svg>
+      </button>
+
+      <button onClick="{{ onAspect }}" style="cursor: pointer; background: none; border: none; min-width: 44px; height: 36px; padding: 0 8px; border-radius: 16px; display: flex; align-items: center; justify-content: center; color: {{ aspectColor }}; font-size: 12px; font-weight: 700; letter-spacing: 0.3px;">
+        {{ aspectLabel }}
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Exposure slider -->
+  <sc-if value="{{ showExposure }}" hint-placeholder-val="{{ false }}">
+    <div style="position: relative; z-index: 5; display: flex; justify-content: center; margin-top: 12px;">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 20px; background: rgba(20,20,22,0.42); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 0.5px solid rgba(255,255,255,0.12); color: #ffd60a; font-size: 12px; font-weight: 600;">
+        <span style="opacity: 0.7;">−</span>
+        <input type="range" min="-2" max="2" step="0.1" value="{{ exposure }}" onInput="{{ onExposureChange }}" style="width: 150px; accent-color: #ffd60a;" />
+        <span style="opacity: 0.7;">+</span>
+        <span style="min-width: 34px; text-align: right;">{{ exposureLabel }}</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="flex: 1;"></div>
+
+  <!-- Zoom pill (drag to open dial) -->
+  <div style="position: relative; z-index: 5; display: flex; justify-content: center; margin-bottom: 16px; min-height: 48px; visibility: {{ zoomVis }};">
+    <sc-if value="{{ dialClosed }}" hint-placeholder-val="{{ true }}">
+      <div data-zoom-pill="1" style="display: flex; align-items: center; gap: 3px; padding: 4px; border-radius: 26px; background: rgba(20,20,22,0.42); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 0.5px solid rgba(255,255,255,0.12); touch-action: none;">
+        <sc-for list="{{ zoomItems }}" as="z" hint-placeholder-count="3">
+          <button onClick="{{ z.onClick }}" style="cursor: pointer; border: none; width: 40px; height: 40px; border-radius: 50%; font-size: 13px; font-weight: 700; letter-spacing: -0.2px; display: flex; align-items: center; justify-content: center; background: {{ z.bg }}; color: {{ z.color }}; touch-action: none;">{{ z.label }}</button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <!-- Mode selector -->
+  <div style="position: relative; z-index: 5; display: flex; justify-content: center; margin-bottom: 18px; visibility: {{ modeVis }};">
+    <div style="display: flex; gap: 26px; overflow-x: auto; padding: 0 40px; max-width: 100%; scrollbar-width: none; -ms-overflow-style: none; scroll-snap-type: x mandatory;">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="5">
+        <button onClick="{{ m.onClick }}" style="cursor: pointer; background: none; border: none; white-space: nowrap; scroll-snap-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; padding: 4px 2px; color: {{ m.color }};">{{ m.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div style="position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; padding: 0 34px 34px;">
+
+    <!-- Gallery thumbnail -->
+    <button onClick="{{ openGallery }}" style="cursor: pointer; background: none; border: none; padding: 0;">
+      <div style="width: 52px; height: 52px; border-radius: 10px; overflow: hidden; border: 1.5px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center;">
+        <img src="{{ thumbSrc }}" style="width: 100%; height: 100%; object-fit: cover;" />
+      </div>
+    </button>
+
+    <!-- Shutter -->
+    <button onClick="{{ onShutter }}" style="cursor: pointer; background: none; border: none; padding: 0; width: 74px; height: 74px; position: relative; display: flex; align-items: center; justify-content: center;">
+      <div style="position: absolute; inset: 0; border-radius: 50%; border: 4px solid #fff;"></div>
+      <div style="width: {{ shutterSize }}; height: {{ shutterSize }}; border-radius: {{ shutterRadius }}; background: {{ shutterColor }}; transition: all 0.18s ease;"></div>
+    </button>
+
+    <!-- Flip -->
+    <button onClick="{{ onFlip }}" style="cursor: pointer; background: none; border: none; padding: 0;">
+      <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(60,60,64,0.55); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center; color: #fff;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 A9 9 0 0 1 19 5.5"></path><polyline points="4,3.5 4,8 8.5,8"></polyline><path d="M20 16 A9 9 0 0 1 5 18.5"></path><polyline points="20,20.5 20,16 15.5,16"></polyline></svg>
+      </div>
+    </button>
+
+  </div>
+
+  <!-- Zoom dial (drag) -->
+  <sc-if value="{{ dialOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 7; pointer-events: none;">
+      <sc-for list="{{ dialTicks }}" as="t" hint-placeholder-count="12">
+        <div style="position: absolute; inset: 0;">
+          <div style="position: absolute; left: {{ t.left }}; top: {{ t.top }}; width: {{ t.w }}; height: {{ t.h }}; background: {{ t.bg }}; border-radius: 2px; transform: translate(-50%,-50%) rotate({{ t.rot }});"></div>
+          <sc-if value="{{ t.hasLabel }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; left: {{ t.labelLeft }}; top: {{ t.labelTop }}; transform: translate(-50%,-50%); font-size: 12px; font-weight: 700; color: {{ t.labelColor }}; text-shadow: 0 1px 4px rgba(0,0,0,0.55);">{{ t.label }}</div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <div style="position: absolute; left: {{ indicatorLeft }}; top: {{ indicatorTop }}; transform: translate(-50%,-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid #ffd60a;"></div>
+      <div style="position: absolute; left: {{ readoutLeft }}; top: {{ readoutTop }}; transform: translate(-50%,-50%); font-size: 24px; font-weight: 700; color: #ffd60a; letter-spacing: 0.3px; text-shadow: 0 1px 8px rgba(0,0,0,0.6);">{{ readout }}</div>
+    </div>
+  </sc-if>
+
+  <!-- Panorama sweep -->
+  <sc-if value="{{ panoMode }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 16px;">
+      <!-- Capture strip -->
+      <div style="position: relative; width: 74%; height: 116px; border-radius: 5px; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); box-shadow: 0 0 0 100vmax rgba(0,0,0,0.28);">
+        <!-- Uncaptured scrim (right of the sweep) -->
+        <div style="position: absolute; top: 0; bottom: 0; right: 0; width: {{ panoScrimWidth }}; background: rgba(0,0,0,0.5); backdrop-filter: blur(1px);"></div>
+        <!-- Horizontal level baseline -->
+        <div style="position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(255,255,255,0.45); transform: translateY(-50%);"></div>
+        <!-- Leading sweep edge -->
+        <div style="position: absolute; top: 0; bottom: 0; left: {{ panoFillLeft }}; width: 2px; background: #ffd60a; box-shadow: 0 0 8px rgba(255,214,10,0.8);"></div>
+        <!-- Moving guide arrow -->
+        <div style="position: absolute; top: 50%; left: {{ panoArrowLeft }}; transform: translate(-50%,-50%);">
+          <svg width="30" height="30" viewBox="0 0 30 30" fill="#ffd60a" style="filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6));"><polygon points="9,5 22,15 9,25"></polygon></svg>
+        </div>
+      </div>
+      <!-- Prompt -->
+      <div style="padding: 6px 14px; border-radius: 13px; background: rgba(20,20,22,0.5); backdrop-filter: blur(14px); color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0.2px;">{{ panoHint }}</div>
+    </div>
+  </sc-if>
+
+  <!-- Recording indicator -->
+  <sc-if value="{{ recording }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; top: 92px; left: 0; right: 0; z-index: 6; display: flex; justify-content: center;">
+      <div style="display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 14px; background: rgba(20,20,22,0.5); backdrop-filter: blur(14px); color: #fff; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #ff453a; animation: recPulse 1s infinite;"></span>
+        {{ recTime }}
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;: {&quot;width&quot;: 393, &quot;height&quot;: 852}}">
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.videoRef = React.createRef();
+    this.canvasRef = React.createRef();
+    this.flashRef = React.createRef();
+    this.rootRef = React.createRef();
+    this.baseModes = ['Time-lapse', 'Slo-mo', 'Cinematic', 'Video', 'Photo', 'Portrait', 'Square', 'Pano'];
+    this.videoModes = ['Video', 'Cinematic', 'Slo-mo', 'Time-lapse'];
+    this.state = {
+      mode: 'Photo',
+      flash: 'off',
+      livePhoto: true,
+      night: false,
+      aspect: '4:3',
+      exposure: 0,
+      showExposure: false,
+      zoom: 1,
+      dialOpen: false,
+      vw: 393,
+      vh: 852,
+      facing: 'user',
+      lastShot: null,
+      error: null,
+      recording: false,
+      elapsed: 0,
+      panoActive: false,
+      panoProgress: 0,
+      clock: this.now(),
+    };
+  }
+
+  now() {
+    const d = new Date();
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) h = 12;
+    return h + ':' + m;
+  }
+
+  componentDidMount() {
+    this.start();
+    this.measure();
+    this._ro = () => this.measure();
+    window.addEventListener('resize', this._ro);
+    this._pd = (e) => { if (e.target && e.target.closest && e.target.closest('[data-zoom-pill]')) this.onZoomPointerDown(e); };
+    if (this.rootRef.current) this.rootRef.current.addEventListener('pointerdown', this._pd);
+    this.clockTimer = setInterval(() => this.setState({ clock: this.now() }), 15000);
+  }
+  componentWillUnmount() {
+    this.stop();
+    if (this.clockTimer) clearInterval(this.clockTimer);
+    if (this.recTimer) clearInterval(this.recTimer);
+    if (this.panoTimer) clearInterval(this.panoTimer);
+    if (this._ro) window.removeEventListener('resize', this._ro);
+    if (this._pd && this.rootRef.current) this.rootRef.current.removeEventListener('pointerdown', this._pd);
+    if (this._mv) window.removeEventListener('pointermove', this._mv);
+    if (this._up) { window.removeEventListener('pointerup', this._up); window.removeEventListener('pointercancel', this._up); }
+  }
+
+  measure() {
+    const el = this.rootRef.current;
+    if (el && el.offsetWidth) this.setState({ vw: el.offsetWidth, vh: el.offsetHeight });
+  }
+
+  async start() {
+    this.stop();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.state.facing }, audio: false });
+      this.stream = stream;
+      const v = this.videoRef.current;
+      if (v) { v.srcObject = stream; await v.play().catch(() => {}); }
+      this.setState({ error: null });
+    } catch (e) {
+      this.setState({ error: 'no-camera' });
+    }
+  }
+  stop() {
+    if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; }
+  }
+
+  isVideoMode() { return this.videoModes.indexOf(this.state.mode) !== -1; }
+  isPano() { return this.state.mode === 'Pano'; }
+
+  selectMode(name) {
+    if (this.state.recording || this.state.panoActive) return;
+    const patch = { mode: name };
+    if (name === 'Square') patch.aspect = 'Square';
+    else if (this.state.aspect === 'Square') patch.aspect = '4:3';
+    this.setState(patch);
+  }
+
+  cycleFlash() {
+    const order = ['off', 'auto', 'on'];
+    const i = order.indexOf(this.state.flash);
+    this.setState({ flash: order[(i + 1) % 3] });
+  }
+
+  cycleAspect() {
+    if (this.state.mode === 'Square') return;
+    const order = ['4:3', '16:9'];
+    const i = order.indexOf(this.state.aspect);
+    this.setState({ aspect: order[(i + 1) % 2] });
+  }
+
+  doFlashAnim() {
+    const el = this.flashRef.current;
+    if (!el) return;
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = 'camFlash 0.5s ease-out';
+  }
+
+  capturePhoto() {
+    const v = this.videoRef.current;
+    const c = this.canvasRef.current;
+    if (this.state.flash !== 'off') this.doFlashAnim();
+    if (v && c && v.videoWidth) {
+      const w = v.videoWidth, h = v.videoHeight;
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (this.state.facing === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      ctx.filter = 'brightness(' + (1 + this.state.exposure * 0.25) + ')';
+      ctx.drawImage(v, 0, 0, w, h);
+      try { this.setState({ lastShot: c.toDataURL('image/jpeg', 0.85) }); } catch (e) {}
+    } else {
+      this.setState({ lastShot: 'placeholder' });
+    }
+  }
+
+  startPano() {
+    this.setState({ panoActive: true, panoProgress: 0 });
+    const stepMs = 40, dur = 6000;
+    this.panoTimer = setInterval(() => {
+      this.setState(s => {
+        const p = s.panoProgress + stepMs / dur;
+        if (p >= 1) { this.finishPano(true); return { panoProgress: 1 }; }
+        return { panoProgress: p };
+      });
+    }, stepMs);
+  }
+
+  finishPano(complete) {
+    if (this.panoTimer) { clearInterval(this.panoTimer); this.panoTimer = null; }
+    // Only produce a shot if enough was swept
+    if (this.state.panoProgress > 0.08) this.capturePhoto();
+    this.setState({ panoActive: false, panoProgress: 0 });
+  }
+
+  onShutter() {
+    if (this.isPano()) {
+      if (this.state.panoActive) this.finishPano(false);
+      else this.startPano();
+      return;
+    }
+    if (this.isVideoMode()) {
+      if (this.state.recording) {
+        clearInterval(this.recTimer);
+        this.capturePhoto();
+        this.setState({ recording: false, elapsed: 0 });
+      } else {
+        this.setState({ recording: true, elapsed: 0 });
+        this.recTimer = setInterval(() => this.setState(s => ({ elapsed: s.elapsed + 1 })), 1000);
+      }
+    } else {
+      this.capturePhoto();
+    }
+  }
+
+  flip() {
+    this.setState(s => ({ facing: s.facing === 'user' ? 'environment' : 'user', zoom: s.facing === 'environment' ? 1 : s.zoom }), () => this.start());
+  }
+
+  setZoom(z) {
+    this.setState({ zoom: z });
+  }
+
+  fmtZoom(z) {
+    if (z < 0.95) return z.toFixed(1).replace(/^0/, '') + '×';
+    if (Math.abs(z - Math.round(z)) < 0.05) return Math.round(z) + '×';
+    return z.toFixed(1) + '×';
+  }
+
+  angleAt(clientX, clientY, rect) {
+    const cx = rect.width / 2, cy = rect.height * 0.95;
+    const lx = clientX - rect.left, ly = clientY - rect.top;
+    return Math.atan2(ly - cy, lx - cx) * 180 / Math.PI;
+  }
+
+  onZoomPointerDown(e) {
+    const el = this.rootRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    this._drag = {
+      rect,
+      sx: e.clientX, sy: e.clientY,
+      startAngle: this.angleAt(e.clientX, e.clientY, rect),
+      startLog: Math.log2(this.state.zoom),
+      moved: false,
+    };
+    this._mv = (ev) => this.onZoomPointerMove(ev);
+    this._up = (ev) => this.onZoomPointerUp(ev);
+    window.addEventListener('pointermove', this._mv, { passive: false });
+    window.addEventListener('pointerup', this._up);
+    window.addEventListener('pointercancel', this._up);
+  }
+
+  onZoomPointerMove(e) {
+    const d = this._drag;
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 6) return;
+    if (e.cancelable) e.preventDefault();
+    d.moved = true;
+    const ang = this.angleAt(e.clientX, e.clientY, d.rect);
+    let log = d.startLog + (ang - d.startAngle) / 16;
+    log = Math.max(-1, Math.min(3, log));
+    this.setState({ zoom: Math.pow(2, log), dialOpen: true });
+  }
+
+  onZoomPointerUp() {
+    window.removeEventListener('pointermove', this._mv);
+    window.removeEventListener('pointerup', this._up);
+    window.removeEventListener('pointercancel', this._up);
+    const moved = this._drag && this._drag.moved;
+    this._drag = null;
+    if (moved) this.setState({ dialOpen: false });
+  }
+
+  buildDial() {
+    const s = this.state;
+    const vw = s.vw || 393, vh = s.vh || 852;
+    const cx = vw / 2, cy = vh * 0.95, R = vh * 0.29;
+    const DPL = 16; // degrees per log2 unit
+    const curLog = Math.log2(s.zoom);
+    const stops = [0.5, 1, 2, 3, 4, 5, 8].map(v => Math.log2(v));
+    const ticks = [];
+    const step = 1 / 15;
+    for (let i = -15; i <= 45; i++) {
+      const l = i * step;
+      if (l < -1.0001 || l > 3.0001) continue;
+      const disp = (l - curLog) * DPL;
+      if (Math.abs(disp) > 33) continue;
+      const th = disp * Math.PI / 180;
+      const x = cx + R * Math.sin(th);
+      const y = cy - R * Math.cos(th);
+      const major = stops.some(sl => Math.abs(sl - l) < 0.02);
+      const near = Math.abs(disp) < 1.2;
+      ticks.push({
+        left: x.toFixed(1) + 'px', top: y.toFixed(1) + 'px',
+        w: major ? '2.5px' : '1.5px',
+        h: major ? '20px' : '11px',
+        bg: near ? '#ffd60a' : (major ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.45)'),
+        rot: disp.toFixed(1) + 'deg',
+        hasLabel: major,
+        label: major ? this.fmtZoom(Math.pow(2, l)) : '',
+        labelLeft: (cx + (R + 24) * Math.sin(th)).toFixed(1) + 'px',
+        labelTop: (cy - (R + 24) * Math.cos(th)).toFixed(1) + 'px',
+        labelColor: near ? '#ffd60a' : 'rgba(255,255,255,0.9)',
+      });
+    }
+    return {
+      ticks,
+      indLeft: cx + 'px', indTop: (cy - R - 8) + 'px',
+      readout: this.fmtZoom(s.zoom),
+      roLeft: cx + 'px', roTop: (cy - R - 44) + 'px',
+    };
+  }
+
+  fmtTime(s) {
+    const m = Math.floor(s / 60), ss = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+  }
+
+  renderVals() {
+    const s = this.state;
+    const YELLOW = '#ffd60a';
+    const WHITE = 'rgba(255,255,255,0.92)';
+    const DIM = 'rgba(255,255,255,0.55)';
+    const vid = this.isVideoMode();
+
+    const modes = this.baseModes.map(name => ({
+      label: name,
+      color: name === s.mode ? YELLOW : DIM,
+      onClick: () => this.selectMode(name),
+    }));
+
+    const zoomDefs = [0.5, 1, 2];
+    let nearest = zoomDefs[0];
+    zoomDefs.forEach(z => { if (Math.abs(z - s.zoom) < Math.abs(nearest - s.zoom)) nearest = z; });
+    const zoomItems = zoomDefs.map(z => {
+      const active = z === nearest;
+      const base = z < 1 ? z.toString().replace('0.', '.') : String(z);
+      return {
+        label: base + (active ? '×' : ''),
+        bg: active ? 'rgba(0,0,0,0.55)' : 'transparent',
+        color: active ? YELLOW : WHITE,
+        onClick: () => this.setZoom(z),
+      };
+    });
+    const dial = this.buildDial();
+
+    // Panorama sweep geometry
+    const pano = this.isPano();
+    const panoPct = (s.panoProgress * 100).toFixed(2) + '%';
+    const panoRemW = ((1 - s.panoProgress) * 100).toFixed(2) + '%';
+
+    // Aspect / square letterbox bar height
+    let barH = '0px';
+    if (s.aspect === 'Square') barH = '20%';
+    else if (s.aspect === '16:9') barH = '0px';
+    else barH = '9%'; // 4:3
+
+    const expOn = s.exposure !== 0 || s.showExposure;
+
+    let vt = '';
+    if (s.facing === 'user') vt += 'scaleX(-1) ';
+    vt += 'scale(' + s.zoom + ')';
+
+    return {
+      rootRef: this.rootRef,
+      videoRef: this.videoRef,
+      canvasRef: this.canvasRef,
+      flashRef: this.flashRef,
+      videoTransform: vt,
+      clock: s.clock,
+      error: s.error === 'no-camera',
+      nightWash: s.night ? 1 : 0,
+      barH,
+
+      modes,
+      zoomItems,
+      onZoomPointerDown: (e) => this.onZoomPointerDown(e),
+      dialOpen: s.dialOpen,
+      dialClosed: !s.dialOpen,
+      dialTicks: dial.ticks,
+      indicatorLeft: dial.indLeft,
+      indicatorTop: dial.indTop,
+      readout: dial.readout,
+      readoutLeft: dial.roLeft,
+      readoutTop: dial.roTop,
+
+      onFlash: () => this.cycleFlash(),
+      flashColor: s.flash === 'off' ? WHITE : YELLOW,
+      onLive: () => this.setState(st => ({ livePhoto: !st.livePhoto })),
+      liveColor: s.livePhoto ? YELLOW : WHITE,
+      onNight: () => this.setState(st => ({ night: !st.night })),
+      nightColor: s.night ? YELLOW : WHITE,
+      onExposure: () => this.setState(st => ({ showExposure: !st.showExposure })),
+      exposureColor: expOn ? YELLOW : WHITE,
+      onAspect: () => this.cycleAspect(),
+      aspectLabel: s.aspect,
+      aspectColor: s.aspect === '16:9' || s.mode === 'Square' ? YELLOW : WHITE,
+
+      showExposure: s.showExposure,
+      exposure: s.exposure,
+      exposureLabel: (s.exposure > 0 ? '+' : '') + s.exposure.toFixed(1),
+      onExposureChange: (e) => this.setState({ exposure: parseFloat(e.target.value) }),
+
+      thumbSrc: (s.lastShot && s.lastShot !== 'placeholder') ? s.lastShot : 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+      openGallery: () => {},
+
+      onShutter: () => this.onShutter(),
+      shutterColor: (s.recording || s.panoActive) ? '#ff453a' : (vid ? '#ff453a' : '#fff'),
+      shutterSize: (s.recording || s.panoActive) ? '26px' : '62px',
+      shutterRadius: (s.recording || s.panoActive) ? '7px' : '50%',
+
+      onFlip: () => this.flip(),
+
+      recording: s.recording,
+      recTime: this.fmtTime(s.elapsed),
+
+      panoMode: pano,
+      panoActive: s.panoActive,
+      panoIdle: pano && !s.panoActive,
+      panoHudHidden: !(pano && s.panoActive),
+      chromeHidden: s.panoActive,
+      panoFillLeft: panoPct,
+      panoScrimWidth: panoRemW,
+      panoArrowLeft: panoPct,
+      shutterSquare: s.recording || s.panoActive,
+      zoomVis: s.panoActive ? 'hidden' : 'visible',
+      modeVis: s.panoActive ? 'hidden' : 'visible',
+      panoHint: s.panoActive ? 'Move continuously' : 'Tap shutter, then pan right',
+    };
+  }
+}
+</script>
+</body>
+</html>

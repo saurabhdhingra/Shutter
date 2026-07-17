@@ -10,10 +10,48 @@
 		31571FC62EFAAC5600C635C6 /* Shutter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Shutter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		31571FF12EFACF0A00C635C6 /* Exceptions for "Shutter" folder in "Shutter" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 31571FC52EFAAC5600C635C6 /* Shutter */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		31571FC82EFAAC5600C635C6 /* Shutter */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				31571FF12EFACF0A00C635C6 /* Exceptions for "Shutter" folder in "Shutter" target */,
+			);
 			path = Shutter;
+			sourceTree = "<group>";
+		};
+		31571FD42EFAADAE00C635C6 /* Models */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Models;
+			sourceTree = "<group>";
+		};
+		31571FD62EFAADD400C635C6 /* ViewModels */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		31571FD72EFAADE900C635C6 /* Views */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Views;
+			sourceTree = "<group>";
+		};
+		31571FD92EFAAE0900C635C6 /* Helpers */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Helpers;
+			sourceTree = "<group>";
+		};
+		31571FDA2EFAAE1000C635C6 /* Resources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -32,6 +70,11 @@
 		31571FBD2EFAAC5600C635C6 = {
 			isa = PBXGroup;
 			children = (
+				31571FDA2EFAAE1000C635C6 /* Resources */,
+				31571FD92EFAAE0900C635C6 /* Helpers */,
+				31571FD72EFAADE900C635C6 /* Views */,
+				31571FD62EFAADD400C635C6 /* ViewModels */,
+				31571FD42EFAADAE00C635C6 /* Models */,
 				31571FC82EFAAC5600C635C6 /* Shutter */,
 				31571FC72EFAAC5600C635C6 /* Products */,
 			);
@@ -62,6 +105,11 @@
 			);
 			fileSystemSynchronizedGroups = (
 				31571FC82EFAAC5600C635C6 /* Shutter */,
+				31571FD42EFAADAE00C635C6 /* Models */,
+				31571FD62EFAADD400C635C6 /* ViewModels */,
+				31571FD72EFAADE900C635C6 /* Views */,
+				31571FD92EFAAE0900C635C6 /* Helpers */,
+				31571FDA2EFAAE1000C635C6 /* Resources */,
 			);
 			name = Shutter;
 			packageProductDependencies = (
@@ -178,7 +226,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -236,7 +284,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -256,11 +304,16 @@
 				DEVELOPMENT_TEAM = 944VHNFBQR;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Shutter/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Camera App";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -288,11 +341,16 @@
 				DEVELOPMENT_TEAM = 944VHNFBQR;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Shutter/Info.plist;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Personal app";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Camera App";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
