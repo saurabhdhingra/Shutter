@@ -62,6 +62,7 @@ struct CameraView: View {
                 // Panorama sweep strip
                 if camera.cameraMode == .pano {
                     PanoOverlay(camera: camera)
+                        .ignoresSafeArea()
                         .transition(.opacity)
                 }
 
